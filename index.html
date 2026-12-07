@@ -87,9 +87,9 @@ const ls = {
   get(k){ try{ return JSON.parse(localStorage.getItem(k)||"[]") }catch(e){ return [] } },
   set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)) }catch(e){} }
 };
-let favs = ls.get("angi-fav"), custom = ls.get("angi-custom");
+let favs = ls.get("angi-fav");
 let tab="all", district="", nearMe=null, picked=null;
-const all = () => PLACES.concat(custom);
+const all = () => PLACES;
 const key = p => p.cat+"|"+p.name;
 const dist = (a,b,c,d)=>{const r=x=>x*Math.PI/180,h=Math.sin(r(c-a)/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(r(d-b)/2)**2;return 12742*Math.asin(Math.sqrt(h))};
 
@@ -101,16 +101,10 @@ const back = to => `<button class="back" data-go="${to}">← Quay lại</button>
 const catOpts = (g,cls) => Object.entries(GROUPS[g].cats).map(([k,[e,l]],i)=>`<button class="opt ${i===0&&g==="an"?"cream":""}" data-go="#/${g}/${k}">${e} ${esc(l)}</button>`).join("");
 
 function home(){
-  page(0, `<h2>Bạn muốn ăn hay uống?</h2><div class="opts two"><button class="opt" data-go="#/an">🍚 Ăn</button><button class="opt" data-go="#/uong">☕ Uống</button></div>
-  <button class="add" data-go="#/them">＋ Thêm quán mới</button>`);
+  page(0, `<h2>Bạn muốn ăn hay uống?</h2><div class="opts two"><button class="opt" data-go="#/an">🍚 Ăn</button><button class="opt" data-go="#/uong">☕ Uống</button></div>`);
 }
 function groupPage(g){
   page(1, `<h2>${GROUPS[g].ask}</h2><div class="opts">${catOpts(g)}</div>${back("#/")}`);
-}
-function addPage(){
-  const opts = Object.entries(GROUPS).map(([g,o])=>`<optgroup label="${o.label}">${Object.entries(o.cats).map(([k,[e,l]])=>`<option value="${k}">${e} ${l}</option>`).join("")}</optgroup>`).join("");
-  page(1, `<h2>Thêm quán mới</h2><select id="f-cat">${opts}</select><input id="f-name" placeholder="Tên quán"><input id="f-dist" placeholder="Quận (vd: Hoàn Kiếm)"><input id="f-map" placeholder="Link Google Maps (tuỳ chọn)">
-  <button class="opt" id="save">Lưu quán</button><p class="empty">Quán thêm ở đây chỉ lưu trên máy này.</p>${back("#/")}`);
 }
 function listFor(cat){
   let l = all().filter(p=>p.cat===cat);
@@ -141,15 +135,14 @@ function catPage(g, cat){
 function route(){
   const [, g, cat] = location.hash.split("/");
   window.scrollTo(0,0);
-  if(g==="them") addPage();
-  else if(g in GROUPS && cat in GROUPS[g].cats) catPage(g,cat);
+  if(g in GROUPS && cat in GROUPS[g].cats) catPage(g,cat);
   else if(g in GROUPS) groupPage(g);
   else home();
 }
 function rerender(){ const [, g, cat] = location.hash.split("/"); if(g in GROUPS && cat in GROUPS[g].cats) catPage(g,cat); }
 
 app.addEventListener("click", e => {
-  const t = e.target.closest("[data-go],[data-tab],[data-fav],#roll,#near,#save"); if(!t) return;
+  const t = e.target.closest("[data-go],[data-tab],[data-fav],#roll,#near"); if(!t) return;
   const [, g, cat] = location.hash.split("/");
   if(t.dataset.go){ tab="all"; picked=null; location.hash=t.dataset.go; }
   else if(t.dataset.tab){ tab=t.dataset.tab; picked=null; rerender(); }
@@ -158,15 +151,6 @@ app.addEventListener("click", e => {
   else if(t.id==="near"){
     if(!navigator.geolocation){ alert("Trình duyệt không hỗ trợ định vị."); return; }
     navigator.geolocation.getCurrentPosition(pos=>{ nearMe={lat:pos.coords.latitude,lng:pos.coords.longitude}; rerender(); }, ()=>alert("Không lấy được vị trí. Hãy cho phép truy cập vị trí hoặc chọn theo quận."));
-  }
-  else if(t.id==="save"){
-    const name = document.getElementById("f-name").value.trim();
-    if(!name){ document.getElementById("f-name").focus(); return; }
-    const c = document.getElementById("f-cat").value;
-    custom = [...custom, {name, cat:c, district:document.getElementById("f-dist").value.trim(), map:document.getElementById("f-map").value.trim()}];
-    ls.set("angi-custom", custom);
-    const gg = Object.keys(GROUPS).find(x=>c in GROUPS[x].cats);
-    tab="all"; location.hash = "#/"+gg+"/"+c;
   }
 });
 app.addEventListener("change", e => { if(e.target.id==="dsel"){ district=e.target.value; rerender(); } });
