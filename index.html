@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hôm nay ăn gì? · Sonder</title>
+<title>Hôm nay ăn gì?</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&display=swap" rel="stylesheet">
 <style>
@@ -77,7 +77,7 @@ const dist = (a,b,c,d)=>{const r=x=>x*Math.PI/180,h=Math.sin(r(c-a)/2)**2+Math.c
 
 const head = step => `<div class="emoji">🍜</div><h1>Hôm nay ăn gì?</h1><p class="sub">Trả lời vài câu, để bụng đói quyết định thay bạn.</p>
 <div class="dots">${[0,1,2].map(i=>`<i class="${i<step?"done":i===step?"cur":""}"></i>`).join("")}</div>`;
-const foot = `<p class="foot">Làm riêng cho Sonder 🌿</p>`;
+const foot = "";
 const page = (step, inner) => { app.innerHTML = head(step)+inner+foot; };
 const back = to => `<button class="back" data-go="${to}">← Quay lại</button>`;
 const catOpts = (g,cls) => Object.entries(GROUPS[g].cats).map(([k,[e,l]],i)=>`<button class="opt ${i===0&&g==="an"?"cream":""}" data-go="#/${g}/${k}">${e} ${esc(l)}</button>`).join("");
