@@ -66,7 +66,7 @@ const GROUPS = {
 /* ===== Kết nối Google Sheet (tuỳ chọn) =====
    Dán link CSV của Google Sheet (Publish to web -> CSV) vào đây.
    Cột: name | cat | district | map | lat | lng. Để trống thì dùng PLACES ở trên. */
-const SHEET_CSV_URL = "";
+const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRc5W0zPmSaGIZn4V10b3Zm_MDvq8lEH2nNf-F2vUM5G7tocfiRiNK7fBvhZA0cbAMEQrZzmCQwfsXD/pub?gid=0&single=true&output=csv";
 function parseCSV(t){const rows=[];let r=[],c="",q=false;for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}else if(ch==='"')q=true;else if(ch===","){r.push(c);c=""}else if(ch==="\n"||ch==="\r"){if(ch==="\r"&&t[i+1]==="\n")i++;r.push(c);c="";rows.push(r);r=[]}else c+=ch}if(c!==""||r.length){r.push(c);rows.push(r)}return rows}
 const norm = s => String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d").replace(/[^a-z]/g,"");
 async function loadSheet(){
