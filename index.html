@@ -50,7 +50,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 /* ============ DỮ LIỆU: thay bằng quán thật từ list Google Map ============
    cat: cafe | tra | craftbeer | pub | nhahang | binhdan
    map: link chia sẻ Google Maps. lat/lng (tuỳ chọn): dùng cho "Gần tôi" */
-const PLACES = [
+let PLACES = [
   {name:"Quán cafe mẫu",     cat:"cafe",      district:"Hoàn Kiếm", map:"https://maps.app.goo.gl/", lat:21.0285, lng:105.8542},
   {name:"Quán trà mẫu",      cat:"tra",       district:"Ba Đình",   map:"https://maps.app.goo.gl/", lat:21.0338, lng:105.8142},
   {name:"Craft beer mẫu",    cat:"craftbeer", district:"Tây Hồ",    map:"https://maps.app.goo.gl/", lat:21.0583, lng:105.8203},
@@ -63,6 +63,24 @@ const GROUPS = {
   an:  {label:"Ăn",  ask:"Hôm nay đi đâu?",    cats:{binhdan:["🥢","Bình dân"], nhahang:["🍽️","Nhà hàng"]}},
   uong:{label:"Uống",ask:"Hôm nay uống gì?",  cats:{cafe:["☕","Cafe"], tra:["🍵","Trà"], craftbeer:["🍺","Craft Beer"], pub:["🍸","Pub"]}}
 };
+/* ===== Kết nối Google Sheet (tuỳ chọn) =====
+   Dán link CSV của Google Sheet (Publish to web -> CSV) vào đây.
+   Cột: name | cat | district | map | lat | lng. Để trống thì dùng PLACES ở trên. */
+const SHEET_CSV_URL = "";
+function parseCSV(t){const rows=[];let r=[],c="",q=false;for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}else if(ch==='"')q=true;else if(ch===","){r.push(c);c=""}else if(ch==="\n"||ch==="\r"){if(ch==="\r"&&t[i+1]==="\n")i++;r.push(c);c="";rows.push(r);r=[]}else c+=ch}if(c!==""||r.length){r.push(c);rows.push(r)}return rows}
+const norm = s => String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d").replace(/[^a-z]/g,"");
+async function loadSheet(){
+  if(!SHEET_CSV_URL) return;
+  try{
+    const res = await fetch(SHEET_CSV_URL); if(!res.ok) throw new Error(res.status);
+    const rows = parseCSV(await res.text()).filter(r=>r.some(x=>x.trim()));
+    const h = rows.shift().map(norm), col = n => h.indexOf(n);
+    const valid = Object.values(GROUPS).flatMap(g=>Object.keys(g.cats));
+    const num = v => { const n=parseFloat(v); return isNaN(n)?null:n; };
+    const list = rows.map(r=>({name:(r[col("name")]||"").trim(), cat:norm(r[col("cat")]), district:(r[col("district")]||"").trim(), map:(r[col("map")]||"").trim(), lat:num(r[col("lat")]), lng:num(r[col("lng")])})).filter(p=>p.name&&valid.includes(p.cat));
+    if(list.length){ PLACES = list; route(); }
+  }catch(e){ console.warn("Không tải được Google Sheet, dùng danh sách trong file.", e); }
+}
 const app = document.getElementById("app");
 const esc = s => String(s??"").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const ls = {
@@ -154,6 +172,7 @@ app.addEventListener("click", e => {
 app.addEventListener("change", e => { if(e.target.id==="dsel"){ district=e.target.value; rerender(); } });
 window.addEventListener("hashchange", route);
 route();
+loadSheet();
 </script>
 </body>
 </html>
